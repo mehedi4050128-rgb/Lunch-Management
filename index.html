@@ -86,6 +86,12 @@ h1{font-size:19px}
 .auto{border:0;box-shadow:0 8px 30px #0b5e5512}
 button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.meal{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+#meals{display:flex;gap:8px}
+#meals button{flex:1;padding:9px;border-radius:10px;border:1px solid var(--line);background:#fff;font-weight:600}
+#meals button[aria-checked=true]{background:var(--brand);border-color:var(--brand);color:#fff}
+#meals button:disabled{opacity:.6}
+.meal label{font-size:13px;color:#777;display:flex;gap:6px;align-items:center}
 </style>
 </head>
 <body>
@@ -118,6 +124,11 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
       </div>
       <div id="week" class="week"></div>
       <div class="today"><h2 id="menuTitle"></h2><ul id="dayMenu"></ul></div>
+      <div id="meal" class="meal">
+        <h2>Your choice</h2>
+        <div id="meals" role="radiogroup" aria-label="Your choice"></div>
+        <label><input type="checkbox" id="remember" checked> Remember this for other days</label>
+      </div>
       <p class="legend"><span class="yes">Booked</span><span class="no">Not booked</span><span class="off">Weekend / holiday</span></p>
       <p class="muted small">Select any date to book or cancel in advance.</p>
     </div>
@@ -135,6 +146,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
       <div class="row"><input type="date" id="reportDate"><button id="copy">Copy list</button></div>
       <p class="count"><b id="total">0</b> lunches</p>
       <p id="byPlace"></p>
+      <p id="byMeal"></p>
       <ul id="names"></ul>
     </div>
     <div class="panel">
@@ -207,6 +219,24 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
     return hit && lounges.includes(hit.name) ? hit.name : lounges[0];
   };
   const setPlace = (places, name, from) => [...places.filter(p => p.from < from), { from, name }].slice(-20);
+  // Choices offered for a day, based on its menu. The first one is the default.
+  function mealOptions(menuText) {
+    const dishes = menuText.replace(/\([^)]*persons[^)]*\)/gi, "");
+    if (/beef/i.test(dishes)) return ["Beef", "Chicken", "Egg"];
+    if (/chicken|roast/i.test(dishes)) return ["Chicken", "Egg"];
+    return [];
+  }
+  // A choice for that date wins, then the usual choice, then the menu default.
+  function mealOn(meals, d, options) {
+    if (options.includes(meals.days[d])) return meals.days[d];
+    const usual = [...meals.usual].reverse().find(u => d >= u.from && options.includes(u.name));
+    return usual ? usual.name : options[0] || "";
+  }
+  function setMeal(meals, d, name, remember, from) {
+    const days = Object.fromEntries(Object.entries(meals.days).filter(([k]) => k >= addDays(from, -30)));
+    days[d] = name;
+    return { days, usual: remember ? setPlace(meals.usual, name, from) : meals.usual };
+  }
   function parseHolidays(text) {
     return text.split("\n").map(s => s.trim()).filter(Boolean).map(line => {
       const m = line.match(/^(\d{4}-\d{2}-\d{2})(?:\.\.(\d{4}-\d{2}-\d{2}))?\s+(.+)$/);
@@ -215,7 +245,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
       return { from: m[1], to: m[2] || m[1], name: m[3] };
     });
   }
-  const api = { addDays, today, toDate, holidayOn, isWorking, isServed, menuSlot, deadline, isOpen, nextOpen, autoOn, isBooked, setAuto, placeOn, setPlace, parseHolidays };
+  const api = { addDays, today, toDate, holidayOn, isWorking, isServed, menuSlot, deadline, isOpen, nextOpen, autoOn, isBooked, setAuto, placeOn, setPlace, mealOptions, mealOn, setMeal, parseHolidays };
   if (typeof module !== "undefined") module.exports = api; else root.L = api;
 })(this);
 </script>
@@ -280,7 +310,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
     return {
       demo: true,
       async signedIn() { return me; }, signIn() {}, signOut() {},
-      async load(from) { return structuredClone({ config: { ...DEFAULTS, ...db.config }, autos: db.autos.map(a => ({ periods: [], places: [], ...a })), bookings: db.bookings.filter(b => b.date >= from) }); },
+      async load(from) { return structuredClone({ config: { ...DEFAULTS, ...db.config }, autos: db.autos.map(a => ({ periods: [], places: [], meals: { days: {}, usual: [] }, ...a })), bookings: db.bookings.filter(b => b.date >= from) }); },
       async saveBooking(date, booked) { put(db.bookings, { id: date + "|" + me.email, date, email: me.email, name: me.name, booked, modified: new Date().toISOString() }); },
       async saveAuto(record) { put(db.autos, { id: me.email, email: me.email, name: me.name, ...record }); },
       async removeAuto(id) { db.autos = db.autos.filter(a => a.id !== id); save(); },
@@ -288,8 +318,8 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
     };
   }
 
-  // The Periods column holds the auto-book periods and location choices as JSON.
-  const record = text => ({ periods: [], places: [], ...JSON.parse(text || "{}") });
+  // The Periods column holds the auto-book periods, location and meal choices as JSON.
+  const record = text => ({ periods: [], places: [], meals: { days: {}, usual: [] }, ...JSON.parse(text || "{}") });
 
   function graphStore() {
     const scopes = ["User.Read", "Sites.ReadWrite.All"];
@@ -376,7 +406,9 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
   const fmt = (d, o) => new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", ...o }).format(L.toDate(d));
   const mine = d => data.bookings.find(b => b.date === d && b.email === me.email);
-  const myRecord = () => data.autos.find(a => a.email === me.email) || { periods: [], places: [] };
+  const myRecord = () => data.autos.find(a => a.email === me.email) || { periods: [], places: [], meals: { days: {}, usual: [] } };
+  const saveRecord = patch => { const { periods, places, meals } = myRecord(); return store.saveAuto({ periods, places, meals, ...patch }); };
+  const optionsOn = d => { const s = L.menuSlot(d, data.config.menuStart); return L.mealOptions(data.config.menu[s.week][s.day]); };
   const myPeriods = () => myRecord().periods;
   const myPlace = d => L.placeOn(myRecord().places, d, data.config.lounges);
   const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat & Sun"];
@@ -417,6 +449,15 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
     const slot = L.menuSlot(selected, cfg.menuStart);
     $("menuTitle").textContent = h ? "" : `Menu · Week-${slot.week + 1}`;
     $("dayMenu").replaceChildren(...(h ? [] : dishes(cfg.menu[slot.week][slot.day])));
+    const options = h ? [] : optionsOn(selected), meal = L.mealOn(myRecord().meals, selected, options);
+    $("meal").hidden = !options.length;
+    $("meals").replaceChildren(...options.map(name => {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = name; b.disabled = !open || busy;
+      b.setAttribute("role", "radio"); b.setAttribute("aria-checked", name === meal);
+      b.onclick = () => chooseMeal(selected, name);
+      return b;
+    }));
     const p = myPeriods();
     $("auto").checked = p.some(x => !x.to); $("auto").disabled = busy;
     $("changePlace").disabled = busy;
@@ -477,13 +518,23 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
       const a = data.autos.find(x => x.email === email);
       if (!L.isBooked(date, cfg, b, a?.periods || [])) return [];
       const late = b && new Date(b.modified) > L.deadline(date, cfg);
-      return [{ name: withId(email, b?.name || a.name) + (late ? " (late change)" : ""), place: L.placeOn(a?.places || [], date, cfg.lounges) }];
+      return [{ name: withId(email, b?.name || a.name) + (late ? " (late change)" : ""), place: L.placeOn(a?.places || [], date, cfg.lounges),
+        meal: L.mealOn(a?.meals || { days: {}, usual: [] }, date, optionsOn(date)) }];
     }).sort((x, y) => x.place.localeCompare(y.place) || x.name.localeCompare(y.name));
   }
 
   const item = text => { const li = document.createElement("li"); li.textContent = text; return li; };
 
   const perPlace = rows => data.config.lounges.map(l => `${l}: ${rows.filter(r => r.place === l).length}`).join("  |  ");
+
+  function chooseMeal(d, name) {
+    const remember = $("remember").checked;
+    act(async () => {
+      await reload(); stillOpen(d);
+      const from = L.nextOpen(data.config, new Date()) || d;
+      await saveRecord({ meals: L.setMeal(myRecord().meals, d, name, remember, from) });
+    }, `${name} selected.`);
+  }
 
   function openPlaces() {
     const cfg = data.config, current = myPlace(L.nextOpen(cfg, new Date()) || L.today(new Date()));
@@ -501,7 +552,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
           const from = L.nextOpen(data.config, new Date());
           if (!from) throw new Error("No open working day found.");
           const places = L.setPlace(myRecord().places, name, from);
-          await store.saveAuto({ periods: myPeriods(), places });
+          await saveRecord({ places });
         }, "Location saved.");
       };
       return label;
@@ -511,11 +562,15 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   $("changePlace").onclick = openPlaces;
   $("closePlace").onclick = () => $("placeDialog").close();
 
+  const perMeal = rows => ["Beef", "Chicken", "Egg"].map(m => [m, rows.filter(r => r.meal === m).length])
+    .filter(([, n]) => n).map(([m, n]) => `${m}: ${n}`).join("  |  ");
+
   function renderReport() {
     const rows = report($("reportDate").value);
     $("total").textContent = rows.length;
     $("byPlace").textContent = perPlace(rows);
-    $("names").replaceChildren(...rows.map(r => item(`${r.name} · ${r.place}`)));
+    $("byMeal").textContent = perMeal(rows);
+    $("names").replaceChildren(...rows.map(r => item([r.name, r.place, r.meal].filter(Boolean).join(" · "))));
   }
 
   function renderAdmin() {
@@ -550,7 +605,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
     await reload();
     const from = L.nextOpen(data.config, new Date());
     if (!from) throw new Error("No open working day found.");
-    await store.saveAuto({ periods: L.setAuto(myPeriods(), on, from), places: myRecord().places });
+    await saveRecord({ periods: L.setAuto(myPeriods(), on, from) });
   }, on ? "Auto-book is on." : "Auto-book is off."); };
 
   document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
@@ -564,7 +619,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   $("reportDate").onchange = renderReport;
   $("copy").onclick = async () => {
     const d = $("reportDate").value, rows = report(d);
-    try { await navigator.clipboard.writeText(`Lunch ${d}: ${rows.length}\n${perPlace(rows)}\n${rows.map(r => `${r.name} - ${r.place}`).join("\n")}`); $("msg").textContent = "List copied."; }
+    try { await navigator.clipboard.writeText(`Lunch ${d}: ${rows.length}\n${perPlace(rows)}\n${perMeal(rows)}\n${rows.map(r => [r.name, r.place, r.meal].filter(Boolean).join(" - ")).join("\n")}`); $("msg").textContent = "List copied."; }
     catch (e) { $("msg").textContent = "Copy failed. Select the list and copy it manually."; }
   };
   $("settings").onsubmit = e => {
