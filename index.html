@@ -4,7 +4,89 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lunch Buddy</title>
-<link rel="stylesheet" href="style.css">
+<style>:root{--brand:#0b5e55;--accent:#1677ff;--yes:#08843a;--no:#c5133f;--line:#e4e7e7}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font:15px/1.45 "Segoe UI",system-ui,sans-serif;color:#222;background:#fff;display:grid;grid-template:64px 1fr/84px 1fr;min-height:100vh}
+header{grid-column:1/-1;background:var(--brand);color:#fff;display:flex;justify-content:space-between;align-items:center;padding:0 20px}
+.brand{display:flex;gap:10px;align-items:center;font-size:24px;font-weight:700}
+.who{text-align:right;font-size:14px}.link{display:block;margin-left:auto;background:none;border:0;color:#cde;padding:0;font-size:12px}
+nav{background:#f4f5f5;padding-top:12px;display:flex;flex-direction:column}
+nav button{background:none;border:0;border-left:3px solid transparent;padding:12px 4px}
+nav button.active{border-color:var(--brand);color:var(--brand);font-weight:600}
+main{padding:32px 16px;min-width:0;display:flex;flex-direction:column;align-items:center;gap:14px}
+section{width:100%;max-width:600px;display:flex;flex-direction:column;gap:14px}
+button,input,textarea{font:inherit}button{cursor:pointer}
+button:disabled{cursor:default}
+.card{border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 2px 10px #0000000a}
+.book{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+h1{font-size:18px;font-weight:500;margin:0}h2{font-size:16px;margin:0}p{margin:0}
+.muted{color:#777;font-size:13px}.small{text-align:center}
+.switch{flex:none;width:62px;height:26px;border-radius:13px;border:0;background:#aaa;color:#fff;position:relative;font-size:12px;text-align:right;padding-right:10px}
+.switch::after{content:"";position:absolute;width:20px;height:20px;border-radius:50%;background:#fff;top:3px;left:3px}
+.switch[aria-checked=true]{background:var(--accent);text-align:left;padding-left:10px}
+.switch[aria-checked=true]::after{left:39px}.switch:disabled{opacity:.5}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:18px 0 12px}
+.day{background:none;border:0;padding:0;display:flex;flex-direction:column;align-items:center;gap:6px}
+.day b{font-weight:500;width:40px;height:40px;border-radius:50%;border:1px dashed #ccc;display:grid;place-items:center}
+.day.yes{color:var(--yes)}.day.no{color:var(--no)}.day.off{color:#c4c4c4}.day.sel b{border:2px solid currentColor}
+.panel{border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.panel label{display:flex;flex-direction:column;gap:4px}
+input:not([type=checkbox]),textarea{border:1px solid #ccc;border-radius:6px;padding:6px 8px;width:100%}
+.row{display:flex;gap:8px}.panel button,.primary{border:1px solid #ccc;border-radius:6px;background:#fff;padding:6px 14px}
+.primary,.panel .primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.count b{font-size:36px}ul{margin:0;padding-left:18px}li button{margin-left:8px;font-size:12px}
+.note{background:#fff6db;border-radius:8px;padding:8px 12px;font-size:13px}
+@media(max-width:520px){body{grid-template:64px auto 1fr/1fr}nav{flex-direction:row;padding:0 8px}.who span{display:none}main{padding:20px 16px}.card{padding:12px}.day b{width:34px;height:34px}}
+.today{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+#menu{max-width:1100px}.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:860px;font-size:13px}
+th,td{border:1px solid var(--line);padding:8px;vertical-align:top;text-align:left}
+tr:first-child th{background:#0b2048;color:#fff;text-align:center}
+th:first-child{color:var(--brand);position:sticky;left:0;background:#fff;white-space:nowrap}
+tr:first-child th:first-child{background:#0b2048;color:#fff}
+td{width:15.5%}td ul{padding-left:14px}td.now{background:#e6f4ea;box-shadow:inset 0 0 0 2px var(--yes)}
+body{background:#f6f8f8}
+header{background:linear-gradient(120deg,#0b5e55,#0f7a6c);box-shadow:0 2px 8px #0002;z-index:1}
+nav{background:#fff;border-right:1px solid var(--line)}
+.card,.panel,.auto{background:#fff}
+h1{font-weight:600}
+#msg{min-height:22px;color:var(--brand);font-weight:600}
+.day.yes b{background:#e6f4ea}
+.legend{display:flex;justify-content:center;gap:16px;font-size:12px;margin:12px 0 4px}
+.legend span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;margin-right:5px}
+.legend .yes{color:var(--yes)}.legend .no{color:var(--no)}.legend .off{color:#999}
+.auto{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:14px 18px;cursor:pointer}
+.auto input{width:18px;height:18px;accent-color:var(--brand)}
+.auto small{display:block;color:#777}
+.today ul{margin-top:6px}
+.textbtn{background:none;border:0;padding:0;color:var(--brand);font-size:13px;text-decoration:underline}
+dialog{border:0;border-radius:16px;padding:22px;width:min(380px,calc(100% - 32px));box-shadow:0 10px 40px #0004}
+dialog::backdrop{background:#0006;backdrop-filter:blur(3px)}
+#places{display:flex;flex-direction:column;gap:10px;margin:14px 0}
+#places label{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer}
+#places label:has(input:checked){border-color:#0ca678}
+#places input{width:18px;height:18px;accent-color:#0ca678}
+#places small{display:block;color:#777}
+/* polish */
+.card{border:0;box-shadow:0 8px 30px #0b5e5517;padding:22px}
+.book{border:0;background:linear-gradient(135deg,#eef8f6,#f7fbfa);border-radius:14px;padding:16px}
+h1{font-size:19px}
+.chip{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:5px 12px;border-radius:99px;border:1px solid #0b5e5540;background:#fff;color:var(--brand);font-size:13px;font-weight:600;transition:background .15s,color .15s}
+.chip:hover:not(:disabled){background:var(--brand);color:#fff}
+.switch{width:74px;height:34px;border-radius:17px;font-size:13px;font-weight:600;padding-right:12px;transition:background .2s}
+.switch::after{width:28px;height:28px;box-shadow:0 1px 4px #0004;transition:left .2s}
+.switch[aria-checked=true]{background:var(--yes);padding-left:13px}
+.switch[aria-checked=true]::after{left:43px}
+.day b{font-weight:600;border-style:solid;border-color:#e4e7e7;transition:transform .15s}
+.day:hover b{transform:translateY(-2px);border-color:currentColor}
+.day.yes b{background:var(--yes);border-color:var(--yes);color:#fff}
+.day.sel b{box-shadow:0 0 0 3px #0b5e5533}
+#dayMenu{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#dayMenu li{background:#f3f6f5;border:1px solid var(--line);border-radius:99px;padding:5px 12px;font-size:13px}
+.auto{border:0;box-shadow:0 8px 30px #0b5e5512}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
 </head>
 <body>
 <header>
@@ -30,7 +112,7 @@
         <div>
           <h1 id="title"></h1>
           <p id="sub" class="muted"></p>
-          <button id="changePlace" class="textbtn">Change location</button>
+          <button id="changePlace" class="chip" type="button"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.500a2.5 2.5 0 0 1 0 5Z"/></svg>Change location</button>
         </div>
         <button id="toggle" class="switch" role="switch"></button>
       </div>
@@ -81,9 +163,442 @@
 </dialog>
 <script src="config.js"></script>
 <script src="msal-browser.min.js"></script>
-<script src="logic.js"></script>
-<script src="menu.js"></script>
-<script src="store.js"></script>
-<script src="app.js"></script>
+<script>
+// Date and booking rules. All calculations use Bangladesh time.
+(function (root) {
+  const WEEKEND = [0, 6]; // Sunday, Saturday
+  const toDate = d => new Date(d + "T00:00:00Z");
+  const addDays = (d, n) => { const x = toDate(d); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+  const today = now => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(now);
+  const holidayOn = (d, cfg) => cfg.holidays.find(h => d >= h.from && d <= h.to);
+  const isWorking = (d, cfg) => !WEEKEND.includes(toDate(d).getUTCDay()) && !holidayOn(d, cfg);
+  function deadline(d, cfg) {
+    let p = addDays(d, -1);
+    for (let i = 0; i < 90 && !isWorking(p, cfg); i++) p = addDays(p, -1);
+    return new Date(`${p}T${cfg.cutoff}:00+06:00`);
+  }
+  // Lunch is served on weekends too (no auto-book). Closed on holidays.
+  const isServed = (d, cfg) => !holidayOn(d, cfg);
+  const isOpen = (d, cfg, now) => isServed(d, cfg) && now < deadline(d, cfg);
+  // anchor = the Monday on which Week-1 starts.
+  function menuSlot(d, anchor) {
+    const weeks = Math.floor((toDate(d) - toDate(anchor)) / 6048e5);
+    const day = (toDate(d).getUTCDay() + 6) % 7;
+    return { week: ((weeks % 4) + 4) % 4, day: Math.min(day, 5) };
+  }
+  function nextOpen(cfg, now) {
+    let d = today(now);
+    for (let i = 0; i < 120; i++) { d = addDays(d, 1); if (isWorking(d, cfg) && isOpen(d, cfg, now)) return d; }
+    return null;
+  }
+  const autoOn = (periods, d) => periods.some(p => d >= p.from && (!p.to || d <= p.to));
+  // The user's own Yes/No wins; otherwise auto-book applies.
+  const isBooked = (d, cfg, booking, periods) =>
+    isServed(d, cfg) && (booking ? booking.booked : isWorking(d, cfg) && autoOn(periods, d));
+  function setAuto(periods, on, from) {
+    const kept = periods.filter(p => p.from < from)
+      .map(p => (!p.to || p.to >= from) ? { from: p.from, to: addDays(from, -1) } : p);
+    if (on) kept.push({ from, to: null });
+    return kept.slice(-20);
+  }
+  // The location in effect on a date: the latest choice made from that date or earlier.
+  const placeOn = (places, d, lounges) => {
+    const hit = [...places].reverse().find(p => d >= p.from);
+    return hit && lounges.includes(hit.name) ? hit.name : lounges[0];
+  };
+  const setPlace = (places, name, from) => [...places.filter(p => p.from < from), { from, name }].slice(-20);
+  function parseHolidays(text) {
+    return text.split("\n").map(s => s.trim()).filter(Boolean).map(line => {
+      const m = line.match(/^(\d{4}-\d{2}-\d{2})(?:\.\.(\d{4}-\d{2}-\d{2}))?\s+(.+)$/);
+      const valid = d => !isNaN(toDate(d)) && toDate(d).toISOString().startsWith(d);
+      if (!m || !valid(m[1]) || !valid(m[2] || m[1]) || (m[2] || m[1]) < m[1]) throw new Error("Invalid holiday line: " + line);
+      return { from: m[1], to: m[2] || m[1], name: m[3] };
+    });
+  }
+  const api = { addDays, today, toDate, holidayOn, isWorking, isServed, menuSlot, deadline, isOpen, nextOpen, autoOn, isBooked, setAuto, placeOn, setPlace, parseHolidays };
+  if (typeof module !== "undefined") module.exports = api; else root.L = api;
+})(this);
+</script>
+<script>
+// Four-week office menu. Also editable from the Admin tab.
+(function (root) {
+  const beef = "(1kg Beef = 9 persons, Boneless)";
+  const fish = "Plain Rice; Rui Fish & Egg Bhuna (70%/30%); Seasonal Vegetable / Mix Veg; Muri Ghonto with Fish Head; Seasonal Salad";
+  const weekend = "Plain Rice; Chicken Curry; Vegetable; Plain Dal; Seasonal Salad";
+  const dessert = "Dessert / MOJO / Payesh / Firni / Jorda";
+  const friedRice = "Fried Rice; Fried Chicken; Chinese Veg; Cold Drinks";
+  const curry = `Plain Rice; Beef Curry / Chicken Curry; Vegetable; Daal; Seasonal Salad; ${beef}`;
+  // Each week: Mon, Tue, Wed, Thu, Fri, Sat & Sun
+  const menu = [
+    [`Polao; Beef Rezala / Chicken Roast; Seasonal Salad; Cold Drinks / Borphi / Shemai / Firni; ${beef}`,
+     "Plain Rice; Chicken Jhal Fry + Vegetables; Dal; Salad",
+     `Plain Rice; Beef Curry (60%), Chicken Jhal Fry (40%); Vegetable; Plain Dal; Seasonal Salad; ${beef}`,
+     fish,
+     `Beef Tehari (60%) / Polao; Roast with boiled egg (40%); Seasonal Salad; ${dessert}; ${beef}`,
+     weekend],
+    [curry, friedRice,
+     "Plain Rice; Chicken Curry; Vegetable; Plain Dal; Seasonal Salad",
+     fish,
+     `Mutton Kacchi (100 gm Meat); Seasonal Salad; ${dessert}`,
+     weekend],
+    ["Bhuna Khichuri; Beef Rezala 3 pieces (70%), Chicken Curry (30%); Chatni; Seasonal Salad; Cold Drinks / Borphi / Shemai",
+     "Plain Rice; Chicken Jhal Fry + Vegetables; Dal & Salad",
+     `Plain Rice; Beef Curry (60%), Chicken Jhal Fry (40%); Vegetable; Plain Dal; Seasonal Salad; ${beef}`,
+     fish,
+     `Fried Rice; Fried Chicken; Chinese Vegetable; ${dessert}`,
+     weekend],
+    [curry, friedRice,
+     "Plain Rice; Chicken Jhal Fry; Vegetable; Plain Dal; Seasonal Salad",
+     fish,
+     `Polao; Roast; Boiled Egg; Seasonal Salad; ${dessert}`,
+     weekend]
+  ];
+  if (typeof module !== "undefined") module.exports = menu; else root.MENU = menu;
+})(this);
+</script>
+<script>
+// Data: Microsoft 365 (SharePoint Lists). Demo mode if clientId is empty.
+(function () {
+  const C = window.LUNCH_CONFIG;
+  // Fixed-date holidays only. Verify in the Admin tab and add moon-dependent ones.
+  const DEFAULTS = {
+    cutoff: "17:00", lounges: ["Rahman's Regnum Center", "Trade Intercontinental"], admins: [], employees: [],
+    menu: window.MENU, menuStart: "2027-01-04",
+    holidays: [["2027-02-21", "International Mother Language Day"], ["2027-03-26", "Independence Day"],
+      ["2027-04-14", "Bengali New Year"], ["2027-05-01", "May Day"], ["2027-12-16", "Victory Day"],
+      ["2027-12-25", "Christmas Day"]].map(([d, name]) => ({ from: d, to: d, name }))
+  };
+
+  function demoStore() {
+    const KEY = "lunch-buddy-demo";
+    const me = { email: "demo@example.com", name: "Demo User" };
+    let db;
+    try { db = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+    db = db || { config: { ...DEFAULTS, admins: [me.email] }, bookings: [], autos: [] };
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} };
+    const put = (list, row) => { const i = list.findIndex(x => x.id === row.id); i < 0 ? list.push(row) : list[i] = row; save(); };
+    return {
+      demo: true,
+      async signedIn() { return me; }, signIn() {}, signOut() {},
+      async load(from) { return structuredClone({ config: { ...DEFAULTS, ...db.config }, autos: db.autos.map(a => ({ periods: [], places: [], ...a })), bookings: db.bookings.filter(b => b.date >= from) }); },
+      async saveBooking(date, booked) { put(db.bookings, { id: date + "|" + me.email, date, email: me.email, name: me.name, booked, modified: new Date().toISOString() }); },
+      async saveAuto(record) { put(db.autos, { id: me.email, email: me.email, name: me.name, ...record }); },
+      async removeAuto(id) { db.autos = db.autos.filter(a => a.id !== id); save(); },
+      async saveConfig(config) { db.config = config; save(); }
+    };
+  }
+
+  // The Periods column holds the auto-book periods and location choices as JSON.
+  const record = text => ({ periods: [], places: [], ...JSON.parse(text || "{}") });
+
+  function graphStore() {
+    const scopes = ["User.Read", "Sites.ReadWrite.All"];
+    const app = new msal.PublicClientApplication({
+      auth: { clientId: C.clientId, authority: "https://login.microsoftonline.com/" + C.tenantId, redirectUri: location.origin + location.pathname },
+      cache: { cacheLocation: "localStorage" }
+    });
+    let account, siteId, me;
+
+    async function token() {
+      try { return (await app.acquireTokenSilent({ scopes, account })).accessToken; }
+      catch (e) {
+        if (e instanceof msal.InteractionRequiredAuthError) await app.acquireTokenRedirect({ scopes, account });
+        throw e;
+      }
+    }
+    async function graph(path, method = "GET", body) {
+      const res = await fetch(path.startsWith("https:") ? path : "https://graph.microsoft.com/v1.0" + path, {
+        method, body: body && JSON.stringify(body),
+        headers: { Authorization: "Bearer " + await token(), "Content-Type": "application/json",
+          Prefer: "HonorNonIndexedQueriesWarningMayFailRandomly" }
+      });
+      if (!res.ok) {
+        const info = await res.json().catch(() => ({}));
+        const err = new Error(res.status === 403 ? "You do not have permission in SharePoint." : info.error?.message || "Microsoft error " + res.status);
+        err.status = res.status; throw err;
+      }
+      return res.status === 204 ? null : res.json();
+    }
+    const listPath = list => `/sites/${siteId}/lists/${list}/items`;
+    async function items(list, query = "") {
+      let url = `${listPath(list)}?$expand=fields&$top=999${query}`, out = [];
+      while (url) { const page = await graph(url); out = out.concat(page.value); url = page["@odata.nextLink"]; }
+      return out;
+    }
+    // Ignore entries made in someone else's name: creator email must match.
+    const own = i => (i.createdBy?.user?.email || "").toLowerCase() === (i.fields.Email || "").toLowerCase();
+    async function upsert(list, title, fields) {
+      const find = async () => (await items(list, `&$filter=fields/Title eq '${encodeURIComponent(title.replace(/'/g, "''"))}'`))[0];
+      const found = await find();
+      if (found) return graph(`${listPath(list)}/${found.id}/fields`, "PATCH", fields);
+      return graph(listPath(list), "POST", { fields: { Title: title, ...fields } });
+    }
+
+    return {
+      demo: false,
+      async signedIn() {
+        await app.initialize();
+        const res = await app.handleRedirectPromise();
+        account = res?.account || app.getAllAccounts()[0];
+        if (!account) return null;
+        const u = new URL(C.siteUrl);
+        siteId = (await graph(`/sites/${u.hostname}:${u.pathname.replace(/\/$/, "")}`)).id;
+        const p = await graph("/me?$select=displayName,mail,userPrincipalName");
+        me = { email: (p.mail || p.userPrincipalName).toLowerCase(), name: p.displayName };
+        return me;
+      },
+      signIn: () => app.loginRedirect({ scopes }),
+      signOut: () => app.logoutRedirect({ account }),
+      async load(from) {
+        const [settings, autos, bookings] = await Promise.all([
+          items("LunchSettings"), items("LunchAuto"), items("LunchBookings", `&$filter=fields/LunchDate ge '${from}'`)]);
+        const row = settings.find(i => i.fields.Title === "config");
+        return {
+          config: { ...DEFAULTS, ...(row ? JSON.parse(row.fields.Value) : {}) },
+          autos: autos.filter(own).map(i => ({ id: i.id, email: i.fields.Email.toLowerCase(), name: i.fields.UserName, ...record(i.fields.Periods) })),
+          bookings: bookings.filter(own).map(i => ({ id: i.id, date: i.fields.LunchDate, email: i.fields.Email.toLowerCase(), name: i.fields.UserName, booked: i.fields.Booked === "yes", modified: i.lastModifiedDateTime }))
+        };
+      },
+      saveBooking: (date, booked) => upsert("LunchBookings", date + "|" + me.email, { LunchDate: date, Email: me.email, UserName: me.name, Booked: booked ? "yes" : "no" }),
+      saveAuto: value => upsert("LunchAuto", me.email, { Email: me.email, UserName: me.name, Periods: JSON.stringify(value) }),
+      removeAuto: id => graph(`${listPath("LunchAuto")}/${id}`, "DELETE"),
+      saveConfig: config => upsert("LunchSettings", "config", { Value: JSON.stringify(config) })
+    };
+  }
+
+  window.store = C.clientId ? graphStore() : demoStore();
+})();
+</script>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  let me, data, selected, busy = false;
+
+  const fmt = (d, o) => new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", ...o }).format(L.toDate(d));
+  const mine = d => data.bookings.find(b => b.date === d && b.email === me.email);
+  const myRecord = () => data.autos.find(a => a.email === me.email) || { periods: [], places: [] };
+  const myPeriods = () => myRecord().periods;
+  const myPlace = d => L.placeOn(myRecord().places, d, data.config.lounges);
+  const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat & Sun"];
+  const booked = d => L.isBooked(d, data.config, mine(d), myPeriods());
+  // With an empty admin list nobody is admin; set the first one in SharePoint.
+  const isAdmin = () => data.config.admins.map(a => a.toLowerCase()).includes(me.email);
+
+  async function reload() { data = await store.load(L.addDays(L.today(new Date()), -14)); }
+
+  function renderHome() {
+    const now = new Date(), cfg = data.config, t = L.today(now), next = L.nextOpen(cfg, now);
+    if (!selected) selected = next || t;
+    const open = L.isOpen(selected, cfg, now), on = booked(selected);
+    const day = fmt(selected, { weekday: "short", day: "numeric", month: "short" });
+    $("title").textContent = selected === L.addDays(t, 1) ? `Book Lunch for Tomorrow (${day})` : `Book Lunch for ${day}`;
+    const h = L.holidayOn(selected, cfg);
+    const until = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dhaka", weekday: "short", hour: "2-digit", minute: "2-digit" }).format(L.deadline(selected, cfg));
+    $("sub").textContent = h ? "Holiday: " + h.name :
+      `Lounge: ${myPlace(selected)} · ${open ? "Open until " + until : "Booking closed"}`;
+    const sw = $("toggle");
+    sw.setAttribute("aria-checked", on); sw.textContent = on ? "Yes" : "No"; sw.disabled = !open || busy;
+    sw.setAttribute("aria-label", "Book lunch");
+
+    // Start two days back, keeping the selected date visible.
+    let start = L.addDays(t, -2);
+    if (selected > L.addDays(start, 6)) start = L.addDays(selected, -3);
+    $("week").replaceChildren(...Array.from({ length: 7 }, (_, i) => {
+      const d = L.addDays(start, i), b = document.createElement("button");
+      const state = !L.isServed(d, cfg) ? "off" : booked(d) ? "yes" : !L.isWorking(d, cfg) ? "off" : d <= t || d === selected ? "no" : "";
+      b.className = `day ${state} ${d === selected ? "sel" : ""}`;
+      b.title = L.holidayOn(d, cfg)?.name || "";
+      const n = document.createElement("b"), w = document.createElement("span");
+      n.textContent = d.slice(8); w.textContent = fmt(d, { weekday: "short" });
+      b.append(n, w);
+      b.onclick = () => { selected = d; renderHome(); };
+      return b;
+    }));
+    const slot = L.menuSlot(selected, cfg.menuStart);
+    $("menuTitle").textContent = h ? "" : `Menu · Week-${slot.week + 1}`;
+    $("dayMenu").replaceChildren(...(h ? [] : dishes(cfg.menu[slot.week][slot.day])));
+    const p = myPeriods();
+    $("auto").checked = p.some(x => !x.to); $("auto").disabled = busy;
+    $("changePlace").disabled = busy;
+  }
+
+  const dishes = text => text.split(";").map(s => s.trim()).filter(Boolean).map(s => {
+    const li = item(s); if (s.startsWith("(")) li.className = "muted"; return li;
+  });
+
+  function renderMenu() {
+    const cfg = data.config, t = L.today(new Date()), now = L.menuSlot(t, cfg.menuStart);
+    $("menuNow").textContent = `Today: ${fmt(t, { weekday: "long", day: "numeric", month: "short" })} · Week-${now.week + 1}`;
+    const cell = (tag, text, cls = "") => { const c = document.createElement(tag); c.textContent = text; c.className = cls; return c; };
+    const head = document.createElement("tr");
+    head.append(cell("th", "Week"), ...DAYS.map(d => cell("th", d)));
+    $("menuTable").replaceChildren(head, ...cfg.menu.map((week, w) => {
+      const tr = document.createElement("tr");
+      tr.append(cell("th", `Week-${w + 1}`), ...week.map((text, d) => {
+        const td = cell("td", "", w === now.week && d === now.day ? "now" : ""), ul = document.createElement("ul");
+        ul.append(...dishes(text)); td.append(ul); return td;
+      }));
+      return tr;
+    }));
+  }
+
+  const menuToText = menu => menu.flatMap((w, i) => w.map((text, d) => `${i + 1} ${DAYS[d]}: ${text}`)).join("\n");
+  function textToMenu(text) {
+    const menu = [0, 1, 2, 3].map(() => Array(6).fill(""));
+    text.split("\n").map(s => s.trim()).filter(Boolean).forEach(line => {
+      const m = line.match(/^([1-4]) (Mon|Tue|Wed|Thu|Fri|Sat & Sun):(.*)$/);
+      if (!m) throw new Error("Invalid menu line: " + line);
+      menu[m[1] - 1][DAYS.indexOf(m[2])] = m[3].trim();
+    });
+    return menu;
+  }
+
+  const empId = email => data.config.employees.find(e => e.email === email)?.id;
+  const withId = (email, name) => empId(email) ? `${empId(email)} · ${name}` : name;
+
+  function parseEmployees(text) {
+    const seen = new Set();
+    return text.split("\n").map(s => s.trim()).filter(Boolean).map(line => {
+      const m = line.match(/^([^,]+),\s*([^\s,]+@[^\s,]+)$/);
+      if (!m) throw new Error("Invalid employee line: " + line);
+      const id = m[1].trim(), email = m[2].toLowerCase();
+      if (seen.has(id) || seen.has(email)) throw new Error("Duplicate employee line: " + line);
+      seen.add(id).add(email);
+      return { id, email };
+    });
+  }
+
+  function report(date) {
+    const cfg = data.config, people = new Map();
+    data.autos.forEach(a => people.set(a.email, a));
+    data.bookings.filter(b => b.date === date).forEach(b => people.set(b.email, { ...people.get(b.email), ...b }));
+    return [...people.keys()].flatMap(email => {
+      const b = data.bookings.find(x => x.date === date && x.email === email);
+      const a = data.autos.find(x => x.email === email);
+      if (!L.isBooked(date, cfg, b, a?.periods || [])) return [];
+      const late = b && new Date(b.modified) > L.deadline(date, cfg);
+      return [{ name: withId(email, b?.name || a.name) + (late ? " (late change)" : ""), place: L.placeOn(a?.places || [], date, cfg.lounges) }];
+    }).sort((x, y) => x.place.localeCompare(y.place) || x.name.localeCompare(y.name));
+  }
+
+  const item = text => { const li = document.createElement("li"); li.textContent = text; return li; };
+
+  const perPlace = rows => data.config.lounges.map(l => `${l}: ${rows.filter(r => r.place === l).length}`).join("  |  ");
+
+  function openPlaces() {
+    const cfg = data.config, current = myPlace(L.nextOpen(cfg, new Date()) || L.today(new Date()));
+    const chosen = myRecord().places.length > 0;
+    $("places").replaceChildren(...cfg.lounges.map(name => {
+      const label = document.createElement("label"), radio = document.createElement("input"), text = document.createElement("span");
+      const title = document.createElement("b"), city = document.createElement("small");
+      radio.type = "radio"; radio.name = "place"; radio.checked = chosen && name === current;
+      title.textContent = name; city.textContent = "Dhaka, Bangladesh";
+      text.append(title, city); label.append(radio, text);
+      radio.onclick = () => {
+        $("placeDialog").close();
+        act(async () => {
+          await reload();
+          const from = L.nextOpen(data.config, new Date());
+          if (!from) throw new Error("No open working day found.");
+          const places = L.setPlace(myRecord().places, name, from);
+          await store.saveAuto({ periods: myPeriods(), places });
+        }, "Location saved.");
+      };
+      return label;
+    }));
+    $("placeDialog").showModal();
+  }
+  $("changePlace").onclick = openPlaces;
+  $("closePlace").onclick = () => $("placeDialog").close();
+
+  function renderReport() {
+    const rows = report($("reportDate").value);
+    $("total").textContent = rows.length;
+    $("byPlace").textContent = perPlace(rows);
+    $("names").replaceChildren(...rows.map(r => item(`${r.name} · ${r.place}`)));
+  }
+
+  function renderAdmin() {
+    const cfg = data.config;
+    if (!$("reportDate").value) $("reportDate").value = L.nextOpen(cfg, new Date()) || L.today(new Date());
+    renderReport();
+    $("autoList").replaceChildren(...data.autos.filter(a => a.periods.some(p => !p.to)).map(a => {
+      const li = item(`${withId(a.email, a.name)} (${a.email})`), btn = document.createElement("button");
+      btn.textContent = "Remove";
+      btn.onclick = () => act(() => store.removeAuto(a.id), "Member removed.");
+      li.append(btn); return li;
+    }));
+    $("menuStart").value = cfg.menuStart; $("menuText").value = menuToText(cfg.menu);
+    $("lounges").value = cfg.lounges.join("\n"); $("cutoff").value = cfg.cutoff; $("admins").value = cfg.admins.join(", ");
+    $("employees").value = cfg.employees.map(e => `${e.id}, ${e.email}`).join("\n");
+    $("holidays").value = cfg.holidays.map(h => `${h.from}${h.to !== h.from ? ".." + h.to : ""} ${h.name}`).join("\n");
+  }
+
+  async function act(fn, done = "") {
+    if (busy) return;
+    busy = true; $("msg").textContent = "Saving…"; renderHome();
+    try { await fn(); await reload(); $("msg").textContent = done; if (!$("admin").hidden) renderAdmin(); }
+    catch (e) { $("msg").textContent = "Could not save. " + e.message; }
+    busy = false; renderHome();
+  }
+
+  // Re-check the deadline at the moment of saving.
+  const stillOpen = d => { if (!L.isOpen(d, data.config, new Date())) throw new Error("The booking window has closed."); };
+
+  $("toggle").onclick = () => { const d = selected, v = !booked(d); act(async () => { await reload(); stillOpen(d); await store.saveBooking(d, v); }, v ? "Lunch booked." : "Booking cancelled."); };
+  $("auto").onchange = e => { const on = e.target.checked; act(async () => {
+    await reload();
+    const from = L.nextOpen(data.config, new Date());
+    if (!from) throw new Error("No open working day found.");
+    await store.saveAuto({ periods: L.setAuto(myPeriods(), on, from), places: myRecord().places });
+  }, on ? "Auto-book is on." : "Auto-book is off."); };
+
+  document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+    if (!data) return;
+    document.querySelectorAll("nav button").forEach(x => x.classList.toggle("active", x === b));
+    ["home", "menu", "admin"].forEach(v => $(v).hidden = b.dataset.view !== v);
+    if (b.dataset.view === "menu") renderMenu();
+    $("msg").textContent = "";
+    act(async () => {});
+  });
+  $("reportDate").onchange = renderReport;
+  $("copy").onclick = async () => {
+    const d = $("reportDate").value, rows = report(d);
+    try { await navigator.clipboard.writeText(`Lunch ${d}: ${rows.length}\n${perPlace(rows)}\n${rows.map(r => `${r.name} - ${r.place}`).join("\n")}`); $("msg").textContent = "List copied."; }
+    catch (e) { $("msg").textContent = "Copy failed. Select the list and copy it manually."; }
+  };
+  $("settings").onsubmit = e => {
+    e.preventDefault();
+    let config;
+    try {
+      config = { lounges: [...new Set($("lounges").value.split("\n").map(s => s.trim()).filter(Boolean))], cutoff: $("cutoff").value,
+        admins: $("admins").value.split(",").map(s => s.trim().toLowerCase()).filter(Boolean),
+        holidays: L.parseHolidays($("holidays").value),
+        employees: parseEmployees($("employees").value), menuStart: $("menuStart").value, menu: textToMenu($("menuText").value) };
+      if (L.toDate(config.menuStart).getUTCDay() !== 1) throw new Error("The Week-1 date must be a Monday.");
+      if (!config.lounges.length) throw new Error("Add at least one location.");
+      if (!config.admins.includes(me.email)) throw new Error("You cannot remove your own email from the admin list.");
+    } catch (err) { $("msg").textContent = err.message; return; }
+    act(() => store.saveConfig(config), "Settings saved.");
+  };
+
+  $("signIn").onclick = () => store.signIn();
+  $("signOut").onclick = () => store.signOut();
+
+  (async () => {
+    try {
+      me = await store.signedIn();
+      if (!me) { $("msg").textContent = ""; $("signIn").hidden = false; return; }
+      await reload();
+      $("userName").textContent = withId(me.email, me.name);
+      $("signOut").hidden = store.demo; $("demo").hidden = !store.demo;
+      $("adminTab").hidden = !isAdmin();
+      $("home").hidden = false; $("msg").textContent = "";
+      renderHome();
+      if (!myRecord().places.length) openPlaces();
+    } catch (e) { $("msg").textContent = "Could not load. " + e.message; }
+  })();
+})();
+</script>
 </body>
 </html>
