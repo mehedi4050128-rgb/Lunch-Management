@@ -3,7 +3,7 @@
   const C = window.LUNCH_CONFIG;
   // Fixed-date holidays only. Verify in the Admin tab and add moon-dependent ones.
   const DEFAULTS = {
-    cutoff: "17:00", lounge: "Office Lounge", admins: [], employees: [],
+    cutoff: "17:00", lounges: ["Rahman's Regnum Center", "Trade Intercontinental"], admins: [], employees: [],
     menu: window.MENU, menuStart: "2027-01-04",
     holidays: [["2027-02-21", "International Mother Language Day"], ["2027-03-26", "Independence Day"],
       ["2027-04-14", "Bengali New Year"], ["2027-05-01", "May Day"], ["2027-12-16", "Victory Day"],
@@ -21,13 +21,16 @@
     return {
       demo: true,
       async signedIn() { return me; }, signIn() {}, signOut() {},
-      async load(from) { return structuredClone({ config: { ...DEFAULTS, ...db.config }, autos: db.autos, bookings: db.bookings.filter(b => b.date >= from) }); },
+      async load(from) { return structuredClone({ config: { ...DEFAULTS, ...db.config }, autos: db.autos.map(a => ({ periods: [], places: [], ...a })), bookings: db.bookings.filter(b => b.date >= from) }); },
       async saveBooking(date, booked) { put(db.bookings, { id: date + "|" + me.email, date, email: me.email, name: me.name, booked, modified: new Date().toISOString() }); },
-      async saveAuto(periods) { put(db.autos, { id: me.email, email: me.email, name: me.name, periods }); },
+      async saveAuto(record) { put(db.autos, { id: me.email, email: me.email, name: me.name, ...record }); },
       async removeAuto(id) { db.autos = db.autos.filter(a => a.id !== id); save(); },
       async saveConfig(config) { db.config = config; save(); }
     };
   }
+
+  // The Periods column holds the auto-book periods and location choices as JSON.
+  const record = text => ({ periods: [], places: [], ...JSON.parse(text || "{}") });
 
   function graphStore() {
     const scopes = ["User.Read", "Sites.ReadWrite.All"];
@@ -93,12 +96,12 @@
         const row = settings.find(i => i.fields.Title === "config");
         return {
           config: { ...DEFAULTS, ...(row ? JSON.parse(row.fields.Value) : {}) },
-          autos: autos.filter(own).map(i => ({ id: i.id, email: i.fields.Email.toLowerCase(), name: i.fields.UserName, periods: JSON.parse(i.fields.Periods || "[]") })),
+          autos: autos.filter(own).map(i => ({ id: i.id, email: i.fields.Email.toLowerCase(), name: i.fields.UserName, ...record(i.fields.Periods) })),
           bookings: bookings.filter(own).map(i => ({ id: i.id, date: i.fields.LunchDate, email: i.fields.Email.toLowerCase(), name: i.fields.UserName, booked: i.fields.Booked === "yes", modified: i.lastModifiedDateTime }))
         };
       },
       saveBooking: (date, booked) => upsert("LunchBookings", date + "|" + me.email, { LunchDate: date, Email: me.email, UserName: me.name, Booked: booked ? "yes" : "no" }),
-      saveAuto: periods => upsert("LunchAuto", me.email, { Email: me.email, UserName: me.name, Periods: JSON.stringify(periods) }),
+      saveAuto: value => upsert("LunchAuto", me.email, { Email: me.email, UserName: me.name, Periods: JSON.stringify(value) }),
       removeAuto: id => graph(`${listPath("LunchAuto")}/${id}`, "DELETE"),
       saveConfig: config => upsert("LunchSettings", "config", { Value: JSON.stringify(config) })
     };

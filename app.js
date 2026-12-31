@@ -4,7 +4,9 @@
 
   const fmt = (d, o) => new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", ...o }).format(L.toDate(d));
   const mine = d => data.bookings.find(b => b.date === d && b.email === me.email);
-  const myPeriods = () => data.autos.find(a => a.email === me.email)?.periods || [];
+  const myRecord = () => data.autos.find(a => a.email === me.email) || { periods: [], places: [] };
+  const myPeriods = () => myRecord().periods;
+  const myPlace = d => L.placeOn(myRecord().places, d, data.config.lounges);
   const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat & Sun"];
   const booked = d => L.isBooked(d, data.config, mine(d), myPeriods());
   // With an empty admin list nobody is admin; set the first one in SharePoint.
@@ -21,7 +23,7 @@
     const h = L.holidayOn(selected, cfg);
     const until = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dhaka", weekday: "short", hour: "2-digit", minute: "2-digit" }).format(L.deadline(selected, cfg));
     $("sub").textContent = h ? "Holiday: " + h.name :
-      `Lounge: ${cfg.lounge} · ${open ? "Open until " + until : "Booking closed"}`;
+      `Lounge: ${myPlace(selected)} · ${open ? "Open until " + until : "Booking closed"}`;
     const sw = $("toggle");
     sw.setAttribute("aria-checked", on); sw.textContent = on ? "Yes" : "No"; sw.disabled = !open || busy;
     sw.setAttribute("aria-label", "Book lunch");
@@ -45,6 +47,7 @@
     $("dayMenu").replaceChildren(...(h ? [] : dishes(cfg.menu[slot.week][slot.day])));
     const p = myPeriods();
     $("auto").checked = p.some(x => !x.to); $("auto").disabled = busy;
+    $("changePlace").disabled = busy;
   }
 
   const dishes = text => text.split(";").map(s => s.trim()).filter(Boolean).map(s => {
@@ -102,16 +105,45 @@
       const a = data.autos.find(x => x.email === email);
       if (!L.isBooked(date, cfg, b, a?.periods || [])) return [];
       const late = b && new Date(b.modified) > L.deadline(date, cfg);
-      return [withId(email, b?.name || a.name) + (late ? " (late change)" : "")];
-    }).sort();
+      return [{ name: withId(email, b?.name || a.name) + (late ? " (late change)" : ""), place: L.placeOn(a?.places || [], date, cfg.lounges) }];
+    }).sort((x, y) => x.place.localeCompare(y.place) || x.name.localeCompare(y.name));
   }
 
   const item = text => { const li = document.createElement("li"); li.textContent = text; return li; };
 
+  const perPlace = rows => data.config.lounges.map(l => `${l}: ${rows.filter(r => r.place === l).length}`).join("  |  ");
+
+  function openPlaces() {
+    const cfg = data.config, current = myPlace(L.nextOpen(cfg, new Date()) || L.today(new Date()));
+    const chosen = myRecord().places.length > 0;
+    $("places").replaceChildren(...cfg.lounges.map(name => {
+      const label = document.createElement("label"), radio = document.createElement("input"), text = document.createElement("span");
+      const title = document.createElement("b"), city = document.createElement("small");
+      radio.type = "radio"; radio.name = "place"; radio.checked = chosen && name === current;
+      title.textContent = name; city.textContent = "Dhaka, Bangladesh";
+      text.append(title, city); label.append(radio, text);
+      radio.onclick = () => {
+        $("placeDialog").close();
+        act(async () => {
+          await reload();
+          const from = L.nextOpen(data.config, new Date());
+          if (!from) throw new Error("No open working day found.");
+          const places = L.setPlace(myRecord().places, name, from);
+          await store.saveAuto({ periods: myPeriods(), places });
+        }, "Location saved.");
+      };
+      return label;
+    }));
+    $("placeDialog").showModal();
+  }
+  $("changePlace").onclick = openPlaces;
+  $("closePlace").onclick = () => $("placeDialog").close();
+
   function renderReport() {
-    const names = report($("reportDate").value);
-    $("total").textContent = names.length;
-    $("names").replaceChildren(...names.map(item));
+    const rows = report($("reportDate").value);
+    $("total").textContent = rows.length;
+    $("byPlace").textContent = perPlace(rows);
+    $("names").replaceChildren(...rows.map(r => item(`${r.name} · ${r.place}`)));
   }
 
   function renderAdmin() {
@@ -125,7 +157,7 @@
       li.append(btn); return li;
     }));
     $("menuStart").value = cfg.menuStart; $("menuText").value = menuToText(cfg.menu);
-    $("lounge").value = cfg.lounge; $("cutoff").value = cfg.cutoff; $("admins").value = cfg.admins.join(", ");
+    $("lounges").value = cfg.lounges.join("\n"); $("cutoff").value = cfg.cutoff; $("admins").value = cfg.admins.join(", ");
     $("employees").value = cfg.employees.map(e => `${e.id}, ${e.email}`).join("\n");
     $("holidays").value = cfg.holidays.map(h => `${h.from}${h.to !== h.from ? ".." + h.to : ""} ${h.name}`).join("\n");
   }
@@ -146,7 +178,7 @@
     await reload();
     const from = L.nextOpen(data.config, new Date());
     if (!from) throw new Error("No open working day found.");
-    await store.saveAuto(L.setAuto(myPeriods(), on, from));
+    await store.saveAuto({ periods: L.setAuto(myPeriods(), on, from), places: myRecord().places });
   }, on ? "Auto-book is on." : "Auto-book is off."); };
 
   document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
@@ -159,19 +191,20 @@
   });
   $("reportDate").onchange = renderReport;
   $("copy").onclick = async () => {
-    const d = $("reportDate").value, names = report(d);
-    try { await navigator.clipboard.writeText(`Lunch ${d}: ${names.length}\n${names.join("\n")}`); $("msg").textContent = "List copied."; }
+    const d = $("reportDate").value, rows = report(d);
+    try { await navigator.clipboard.writeText(`Lunch ${d}: ${rows.length}\n${perPlace(rows)}\n${rows.map(r => `${r.name} - ${r.place}`).join("\n")}`); $("msg").textContent = "List copied."; }
     catch (e) { $("msg").textContent = "Copy failed. Select the list and copy it manually."; }
   };
   $("settings").onsubmit = e => {
     e.preventDefault();
     let config;
     try {
-      config = { lounge: $("lounge").value.trim(), cutoff: $("cutoff").value,
+      config = { lounges: [...new Set($("lounges").value.split("\n").map(s => s.trim()).filter(Boolean))], cutoff: $("cutoff").value,
         admins: $("admins").value.split(",").map(s => s.trim().toLowerCase()).filter(Boolean),
         holidays: L.parseHolidays($("holidays").value),
         employees: parseEmployees($("employees").value), menuStart: $("menuStart").value, menu: textToMenu($("menuText").value) };
       if (L.toDate(config.menuStart).getUTCDay() !== 1) throw new Error("The Week-1 date must be a Monday.");
+      if (!config.lounges.length) throw new Error("Add at least one location.");
       if (!config.admins.includes(me.email)) throw new Error("You cannot remove your own email from the admin list.");
     } catch (err) { $("msg").textContent = err.message; return; }
     act(() => store.saveConfig(config), "Settings saved.");
@@ -190,6 +223,7 @@
       $("adminTab").hidden = !isAdmin();
       $("home").hidden = false; $("msg").textContent = "";
       renderHome();
+      if (!myRecord().places.length) openPlaces();
     } catch (e) { $("msg").textContent = "Could not load. " + e.message; }
   })();
 })();

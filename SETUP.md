@@ -26,7 +26,7 @@ On all three lists choose **Stop inheriting permissions**, then set:
 
 Add one item to LunchSettings: `Title` = `config`, `Value` = (use your own email):
 
-    {"admins":["you@yourcompany.com"],"lounge":"Trade Intercontinental","cutoff":"17:00"}
+    {"admins":["you@yourcompany.com"],"lounges":["Rahman's Regnum Center","Trade Intercontinental"],"cutoff":"17:00"}
 
 ## 2. IT admin: app registration (Microsoft Entra admin center)
 1. App registrations > New registration. Name: Lunch Buddy. Accounts: **this organization only**.

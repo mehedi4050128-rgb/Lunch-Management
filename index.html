@@ -30,6 +30,7 @@
         <div>
           <h1 id="title"></h1>
           <p id="sub" class="muted"></p>
+          <button id="changePlace" class="textbtn">Change location</button>
         </div>
         <button id="toggle" class="switch" role="switch"></button>
       </div>
@@ -51,6 +52,7 @@
       <h2>Lunch count</h2>
       <div class="row"><input type="date" id="reportDate"><button id="copy">Copy list</button></div>
       <p class="count"><b id="total">0</b> lunches</p>
+      <p id="byPlace"></p>
       <ul id="names"></ul>
     </div>
     <div class="panel">
@@ -59,7 +61,7 @@
     </div>
     <form class="panel" id="settings">
       <h2>Settings</h2>
-      <label>Lounge <input id="lounge" required></label>
+      <label>Locations (one per line)<textarea id="lounges" rows="3" required></textarea></label>
       <label>Booking cut-off (previous working day) <input type="time" id="cutoff" required></label>
       <label>Admin emails (comma separated)<input id="admins" required></label>
       <label>Employees: one per line, "ID, email"<textarea id="employees" rows="8" placeholder="1023, rahim@yourcompany.com"></textarea></label>
@@ -71,6 +73,12 @@
     </form>
   </section>
 </main>
+<dialog id="placeDialog">
+  <h2>Choose your desired location</h2>
+  <p class="muted">Select the design center that's flexible for taking your lunch</p>
+  <div id="places"></div>
+  <button id="closePlace" class="textbtn">Close</button>
+</dialog>
 <script src="config.js"></script>
 <script src="msal-browser.min.js"></script>
 <script src="logic.js"></script>

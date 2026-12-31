@@ -35,6 +35,12 @@
     if (on) kept.push({ from, to: null });
     return kept.slice(-20);
   }
+  // The location in effect on a date: the latest choice made from that date or earlier.
+  const placeOn = (places, d, lounges) => {
+    const hit = [...places].reverse().find(p => d >= p.from);
+    return hit && lounges.includes(hit.name) ? hit.name : lounges[0];
+  };
+  const setPlace = (places, name, from) => [...places.filter(p => p.from < from), { from, name }].slice(-20);
   function parseHolidays(text) {
     return text.split("\n").map(s => s.trim()).filter(Boolean).map(line => {
       const m = line.match(/^(\d{4}-\d{2}-\d{2})(?:\.\.(\d{4}-\d{2}-\d{2}))?\s+(.+)$/);
@@ -43,6 +49,6 @@
       return { from: m[1], to: m[2] || m[1], name: m[3] };
     });
   }
-  const api = { addDays, today, toDate, holidayOn, isWorking, isServed, menuSlot, deadline, isOpen, nextOpen, autoOn, isBooked, setAuto, parseHolidays };
+  const api = { addDays, today, toDate, holidayOn, isWorking, isServed, menuSlot, deadline, isOpen, nextOpen, autoOn, isBooked, setAuto, placeOn, setPlace, parseHolidays };
   if (typeof module !== "undefined") module.exports = api; else root.L = api;
 })(this);

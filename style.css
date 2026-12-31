@@ -53,3 +53,11 @@ h1{font-weight:600}
 .auto input{width:18px;height:18px;accent-color:var(--brand)}
 .auto small{display:block;color:#777}
 .today ul{margin-top:6px}
+.textbtn{background:none;border:0;padding:0;color:var(--brand);font-size:13px;text-decoration:underline}
+dialog{border:0;border-radius:16px;padding:22px;width:min(380px,calc(100% - 32px));box-shadow:0 10px 40px #0004}
+dialog::backdrop{background:#0006;backdrop-filter:blur(3px)}
+#places{display:flex;flex-direction:column;gap:10px;margin:14px 0}
+#places label{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer}
+#places label:has(input:checked){border-color:#0ca678}
+#places input{width:18px;height:18px;accent-color:#0ca678}
+#places small{display:block;color:#777}
