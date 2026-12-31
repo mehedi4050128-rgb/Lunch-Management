@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lunch Buddy</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><path d="M3 15h26a13 13 0 0 1-26 0Z" fill="#fff"/><path d="M10 11c-2-3 2-4 0-7M16 11c-2-3 2-4 0-7M22 11c-2-3 2-4 0-7" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+    <span>Lunch Buddy</span>
+  </div>
+  <div class="who"><span id="userName"></span><button id="signOut" class="link" hidden>Sign out</button></div>
+</header>
+<nav>
+  <button data-view="home" class="active">Home</button>
+  <button data-view="menu">Menu</button>
+  <button data-view="admin" id="adminTab" hidden>Admin</button>
+</nav>
+<main>
+  <p id="demo" class="note" hidden>Demo mode: data is saved only in this browser. Add your Microsoft 365 details in config.js to go live.</p>
+  <p id="msg" role="status">Loading…</p>
+  <button id="signIn" class="primary" hidden>Sign in with Microsoft</button>
+
+  <section id="home" hidden>
+    <div class="card">
+      <div class="book">
+        <div>
+          <h1 id="title"></h1>
+          <p id="sub" class="muted"></p>
+        </div>
+        <button id="toggle" class="switch" role="switch"></button>
+      </div>
+      <div id="week" class="week"></div>
+      <div class="today"><h2 id="menuTitle"></h2><ul id="dayMenu"></ul></div>
+      <p class="legend"><span class="yes">Booked</span><span class="no">Not booked</span><span class="off">Weekend / holiday</span></p>
+      <p class="muted small">Select any date to book or cancel in advance.</p>
+    </div>
+    <label class="auto"><input type="checkbox" id="auto"> <span><b>Auto-book my lunch</b><small>Every working day, Monday to Friday. Holidays are skipped.</small></span></label>
+  </section>
+
+  <section id="menu" hidden>
+    <p class="muted" id="menuNow"></p>
+    <div class="scroll"><table id="menuTable"></table></div>
+  </section>
+
+  <section id="admin" hidden>
+    <div class="panel">
+      <h2>Lunch count</h2>
+      <div class="row"><input type="date" id="reportDate"><button id="copy">Copy list</button></div>
+      <p class="count"><b id="total">0</b> lunches</p>
+      <ul id="names"></ul>
+    </div>
+    <div class="panel">
+      <h2>Auto-book members</h2>
+      <ul id="autoList"></ul>
+    </div>
+    <form class="panel" id="settings">
+      <h2>Settings</h2>
+      <label>Lounge <input id="lounge" required></label>
+      <label>Booking cut-off (previous working day) <input type="time" id="cutoff" required></label>
+      <label>Admin emails (comma separated)<input id="admins" required></label>
+      <label>Employees: one per line, "ID, email"<textarea id="employees" rows="8" placeholder="1023, rahim@yourcompany.com"></textarea></label>
+      <label>Holidays: one per line, "2027-03-10 Name" or "2027-03-09..2027-03-12 Name"
+        <textarea id="holidays" rows="9"></textarea></label>
+      <label>Week-1 starts on (Monday) <input type="date" id="menuStart" required></label>
+      <label>Menu: one day per line (week day: item; item)<textarea id="menuText" rows="12" wrap="off"></textarea></label>
+      <button class="primary">Save settings</button>
+    </form>
+  </section>
+</main>
+<script src="config.js"></script>
+<script src="msal-browser.min.js"></script>
+<script src="logic.js"></script>
+<script src="menu.js"></script>
+<script src="store.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
