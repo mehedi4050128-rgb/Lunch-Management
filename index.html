@@ -379,11 +379,14 @@ header .who i{width:32px;height:32px;flex:none;border-radius:50%;background:radi
   };
   const setPlace = (places, name, from) => [...places.filter(p => p.from < from), { from, name }].slice(-20);
   // Choices only where the menu itself offers alternatives. A single main item means no choice.
-  // Boiled egg served alongside is not an alternative; "Fish & Egg" is.
+  // "Egg Curry", "Beef / Egg" or "Fish & Egg" make Egg a choice.
   function mealOptions(menuText) {
     const dishes = menuText.replace(/\([^)]*persons[^)]*\)/gi, "");
-    const found = [["Beef", /beef/i], ["Chicken", /chicken|roast/i], ["Mutton", /mutton/i], ["Fish", /fish/i], ["Egg", /fish[^;]*egg/i]]
+    // A side ("Boiled Egg" on its own line, or "... with boiled egg") is not an alternative.
+    const withoutSides = dishes.split(";").filter(s => !/^\s*boiled egg\s*$/i.test(s)).join(";").replace(/with boiled egg/gi, "");
+    const found = [["Beef", /beef/i], ["Chicken", /chicken|roast/i], ["Mutton", /mutton/i], ["Fish", /fish/i]]
       .filter(([, pattern]) => pattern.test(dishes)).map(([name]) => name);
+    if (/\begg\b/i.test(withoutSides)) found.push("Egg");
     return found.length > 1 ? found : [];
   }
   // A choice for that date wins, then the usual choice, then the menu default.
@@ -432,12 +435,12 @@ header .who i{width:32px;height:32px;flex:none;border-radius:50%;background:radi
   // Each week: Mon, Tue, Wed, Thu, Fri, Sat & Sun
   const menu = [
     [`Polao; Beef Rezala / Chicken Roast; Seasonal Salad; Cold Drinks / Borphi / Shemai / Firni; ${beef}`,
-     "Plain Rice; Chicken Jhal Fry + Vegetables; Dal; Salad",
+     "Plain Rice; Chicken Jhal Fry + Vegetables; Dal & Salad",
      `Plain Rice; Beef Curry (60%), Chicken Jhal Fry (40%); Vegetable; Plain Dal; Seasonal Salad; ${beef}`,
      fish,
      `Beef Tehari (60%) / Polao; Roast with boiled egg (40%); Seasonal Salad; ${dessert}; ${beef}`,
      weekend],
-    [curry, friedRice,
+    [curry, "Fried Rice; Chicken Chilli Onion; Chinese Veg; Cold Drinks",
      "Plain Rice; Chicken Curry; Vegetable; Plain Dal; Seasonal Salad",
      fish,
      `Mutton Kacchi (100 gm Meat); Seasonal Salad; ${dessert}`,
@@ -446,7 +449,7 @@ header .who i{width:32px;height:32px;flex:none;border-radius:50%;background:radi
      "Plain Rice; Chicken Jhal Fry + Vegetables; Dal & Salad",
      `Plain Rice; Beef Curry (60%), Chicken Jhal Fry (40%); Vegetable; Plain Dal; Seasonal Salad; ${beef}`,
      fish,
-     `Fried Rice; Fried Chicken; Chinese Vegetable; ${dessert}`,
+     `Fried Rice; Tanduri Chicken; Chinese Vegetable; ${dessert}`,
      weekend],
     [curry, friedRice,
      "Plain Rice; Chicken Jhal Fry; Vegetable; Plain Dal; Seasonal Salad",
@@ -510,11 +513,18 @@ header .who i{width:32px;height:32px;flex:none;border-radius:50%;background:radi
   const C = window.LUNCH_CONFIG || {};
   // Fixed-date holidays only. Verify in the Admin tab and add moon-dependent ones.
   const DEFAULTS = {
-    cutoff: "17:00", lounges: ["Rahman's Regnum Center", "Trade Intercontinental"], admins: [], employees: [], specials: [], choices: {},
+    menuVersion: 2, cutoff: "17:00", lounges: ["Rahman's Regnum Center", "Trade Intercontinental"], admins: [], employees: [], specials: [], choices: {},
     menu: window.MENU, menuStart: "2027-01-04",
     holidays: [["2027-02-21", "International Mother Language Day"], ["2027-03-26", "Independence Day"],
       ["2027-04-14", "Bengali New Year"], ["2027-05-01", "May Day"], ["2027-12-16", "Victory Day"],
       ["2027-12-25", "Christmas Day"]].map(([d, name]) => ({ from: d, to: d, name }))
+  };
+
+  // A menu saved before the built-in one changed is replaced by the new one.
+  const withDefaults = saved => {
+    const config = { ...DEFAULTS, ...saved };
+    if (saved.menuVersion !== DEFAULTS.menuVersion) Object.assign(config, { menu: DEFAULTS.menu, choices: {}, menuVersion: DEFAULTS.menuVersion });
+    return config;
   };
 
   function demoStore() {
@@ -531,7 +541,7 @@ header .who i{width:32px;height:32px;flex:none;border-radius:50%;background:radi
       async signedIn() { try { return sessionStorage.getItem(KEY) ? me : null; } catch (e) { return null; } },
       signIn() { try { sessionStorage.setItem(KEY, "1"); } catch (e) {} location.reload(); },
       signOut() { try { sessionStorage.removeItem(KEY); } catch (e) {} location.reload(); },
-      async load(from) { return structuredClone({ config: { ...DEFAULTS, ...db.config }, autos: db.autos.map(a => ({ places: [], meals: { days: {}, usual: [] }, ...a })), bookings: db.bookings.filter(b => b.date >= from) }); },
+      async load(from) { return structuredClone({ config: withDefaults(db.config), autos: db.autos.map(a => ({ places: [], meals: { days: {}, usual: [] }, ...a })), bookings: db.bookings.filter(b => b.date >= from) }); },
       async saveBooking(date, booked) { put(db.bookings, { id: date + "|" + me.email, date, email: me.email, name: me.name, booked, modified: new Date().toISOString() }); },
       async saveAuto(record) { put(db.autos, { id: me.email, email: me.email, name: me.name, ...record }); },
       async saveConfig(config) { db.config = config; save(); }
@@ -604,7 +614,7 @@ header .who i{width:32px;height:32px;flex:none;border-radius:50%;background:radi
           items("LunchSettings"), items("LunchAuto"), items("LunchBookings", `&$filter=fields/LunchDate ge '${from}'`)]);
         const row = settings.find(i => i.fields.Title === "config");
         return {
-          config: { ...DEFAULTS, ...(row ? JSON.parse(row.fields.Value) : {}) },
+          config: withDefaults(row ? JSON.parse(row.fields.Value) : {}),
           autos: autos.filter(own).map(i => ({ id: i.id, email: i.fields.Email.toLowerCase(), name: i.fields.UserName, ...record(i.fields.Periods) })),
           bookings: bookings.filter(own).map(i => ({ id: i.id, date: i.fields.LunchDate, email: i.fields.Email.toLowerCase(), name: i.fields.UserName, booked: i.fields.Booked === "yes", modified: i.lastModifiedDateTime }))
         };
@@ -809,7 +819,7 @@ header .who i{width:32px;height:32px;flex:none;border-radius:50%;background:radi
   const loadWeekly = () => {
     const w = $("wmWeek").value, d = $("wmDay").value, items = data.config.menu[w][d];
     $("wmItems").value = lines(items).join("\n");
-    $("wmChoices").value = (data.config.choices[`${w}-${d}`] || L.mealOptions(items)).join(", ");
+    $("wmChoices").value = $("wmChoices").defaultValue = (data.config.choices[`${w}-${d}`] || L.mealOptions(items)).join(", ");
   };
 
   const fail = text => { $("msg").textContent = text; };
@@ -855,10 +865,12 @@ header .who i{width:32px;height:32px;flex:none;border-radius:50%;background:radi
   onSubmit("weeklyForm", () => {
     const w = Number($("wmWeek").value), d = Number($("wmDay").value), items = lines($("wmItems").value).join("; ");
     if (!items) throw new Error("Enter at least one item.");
-    const choices = parseChoices($("wmChoices").value);
+    const choices = parseChoices($("wmChoices").value), field = $("wmChoices"), key = `${w}-${d}`;
+    // If the admin didn't touch Choices, keep reading them from the menu text.
+    const untouched = field.value === field.defaultValue && !data.config.choices[key];
     change(c => {
       c.menu = c.menu.map(week => [...week]); c.menu[w][d] = items;
-      c.choices = { ...c.choices, [`${w}-${d}`]: choices };
+      if (!untouched) c.choices = { ...c.choices, [key]: choices };
     }, "Weekly menu saved.");
   });
   onSubmit("settings", () => {
