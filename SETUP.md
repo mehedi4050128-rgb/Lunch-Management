@@ -38,20 +38,26 @@ The permissions are delegated, so the app cannot exceed the signed-in user's own
 It does work across every site that user can access, so only trusted people should be able to change the site's code.
 
 ## 3. Hosting
-Fill in `config.js`, then host the whole folder over HTTPS, for example on **Azure Static Web Apps** (Free plan)
-or a company web server. HTML uploaded to a SharePoint document library will not run.
+Fill in the three values in `config.js`, then upload `index.html`, `config.js` and `msal-browser.min.js` to an HTTPS host:
+GitHub Pages, **Azure Static Web Apps** (Free plan) or a company web server.
+GitHub: repository > Add file > Upload files > Commit, then Settings > Pages > Deploy from a branch > main > / (root).
+HTML uploaded to a SharePoint document library will not run.
 
 ## 4. Verify
 Sign in as two different users, book lunch, and compare the Admin tab count with the SharePoint list.
 
-## Users, employee IDs and admins
-- **Users:** every Member of the SharePoint site can sign in and book.
-- **Employee IDs:** Admin tab > "Employees", one per line: `1023, rahim@yourcompany.com`.
-- **Admins:** add the email under Admin tab > "Admin emails" **and** give that person **Edit** on the three lists.
+## Daily use
+**Employees:** sign in, choose a location, turn lunch Yes or No, and pick a choice when the menu offers one.
+
+**Admins (Admin tab):**
+- Lunch summary: pick a date, then Copy list, Download Excel or Save as PDF. The list is sorted by employee ID.
+- Special menu: replaces the regular menu on one date. Leave Choices empty for no choice.
+- Holidays, Employees and admins, Weekly menu, Locations, Settings.
+- A new admin also needs **Edit** on the three SharePoint lists.
 
 ## Good to know
-- The booking cut-off is enforced in the browser. Direct edits in SharePoint are not blocked, but the admin list marks them "(late change)".
-- When someone leaves the company, remove them under Admin > "Auto-book members".
+- The booking cut-off (default 17:00 on the previous working day) is checked in the browser. Direct edits in SharePoint are not blocked, but the admin list marks them "(late change)".
+- Weekend is Saturday and Sunday. Lunch can still be booked on weekends.
 - Only fixed-date 2027 holidays are preloaded. Check them against the company calendar.
-- Weekend is Saturday and Sunday. Lunch can be booked manually; auto-book skips weekends.
-- Menu: set the "Week-1 starts on" Monday in the Admin tab.
+- Set the "Week-1 starts on" Monday under Admin > Settings.
+- Get IT and management approval before staff use this with their company accounts.

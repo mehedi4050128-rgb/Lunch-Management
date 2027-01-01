@@ -125,15 +125,78 @@ table.plain tr:first-child th,table.plain tr:first-child th:first-child{position
   table.plain{font-size:12px}tr{break-inside:avoid}
   @page{margin:14mm}
 }
+/* login */
+body.signed-out{display:block}
+body.signed-out>header,body.signed-out>nav,body.signed-out>main{display:none}
+#login{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:24px 16px;
+  background:radial-gradient(circle at 85% 10%,#ffe8b8 0 12%,transparent 34%),radial-gradient(circle at 10% 20%,#cfeee4 0 14%,transparent 40%),radial-gradient(circle at 70% 95%,#d8ecd0,transparent 45%),#fbfcfb}
+.logincard{width:min(400px,100%);background:#ffffffd9;backdrop-filter:blur(8px);border-radius:16px;box-shadow:0 14px 45px #23306626;padding:44px 32px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px}
+.logo{width:128px;height:128px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;box-shadow:0 0 0 10px #0b5e5518}
+.logincard h1{font-size:34px;font-weight:800;margin-top:8px}
+#signIn{display:flex;align-items:center;gap:12px;border:1px solid #8c8c8c;background:#fff;color:#3c3c3c;font-weight:600;padding:10px 18px;border-radius:2px}
+#loginMsg{color:var(--no);font-size:13px}
+#login footer{font-size:13px;color:#667;text-align:center}
+#splash{position:fixed;inset:0;z-index:20;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;text-align:center;animation:fade .3s 1s forwards}
+#splash strong{font-size:clamp(34px,9vw,96px);letter-spacing:.06em;color:#fff;-webkit-text-stroke:2px var(--brand);line-height:1.1}
+#splash span{color:#778;font-size:14px}
+@keyframes fade{to{opacity:0;visibility:hidden}}
+header .who{background:#ffffff1f;border:0;border-radius:99px;color:#fff;padding:6px 14px}
+@media(max-width:520px){header .who{font-size:12px;max-width:45%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.brand{font-size:19px}}
+#profileDialog{text-align:center;width:min(300px,calc(100% - 32px))}
+#avatar{width:96px;height:96px;margin:14px auto;border-radius:50%;border:2px dashed #999;background:#e9eeec;color:var(--brand);display:grid;place-items:center;font-size:32px;font-weight:700}
+#pfName{font-size:19px}
+#signOut{display:block;margin:18px auto 10px;border:0;border-radius:8px;background:#fff0f0;color:#e0394a;padding:8px 20px}
+/* compact layout */
+body{grid-template:56px 1fr/72px 1fr;background:#fff}
+header{padding:0 16px}.brand{font-size:21px}
+main{justify-content:center;padding:16px;gap:10px}
+main:has(#admin:not([hidden])),main:has(#menu:not([hidden])){justify-content:flex-start}
+#home{max-width:520px;gap:10px}
+.card{border:1px solid var(--line);box-shadow:0 2px 12px #0000000d;border-radius:20px;padding:16px}
+.book{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;position:relative;box-shadow:0 4px 12px #0000000a}
+.book::after{content:"";position:absolute;bottom:-7px;left:var(--notch,50%);width:12px;height:12px;background:#fff;border:solid var(--line);border-width:0 1px 1px 0;transform:translateX(-50%) rotate(45deg)}
+h1{font-size:17px;font-weight:500}
+.switch{width:58px;height:26px;border-radius:13px;font-size:12px;padding-right:9px}
+.switch::after{width:20px;height:20px}
+.switch[aria-checked=true]{padding-left:10px}.switch[aria-checked=true]::after{left:35px}
+.week{margin:16px 0 4px}.day{gap:4px}.day b{width:38px;height:38px;border-style:dashed}
+.meal{margin-top:10px;gap:6px}.meal h2{font-size:13px}#meals button{padding:6px}.meal label{font-size:12px}
+.today{margin-top:10px;padding-top:10px}
+.today summary,.peek summary{font-size:13px;font-weight:600;color:var(--brand)}
+.peek{text-align:center}.peek .days{margin-top:10px;text-align:left}
+.legend{margin:10px 0 0;font-size:11px}
+#msg{min-height:0}#msg:not(:empty){position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:5;background:#12352f;color:#fff;padding:8px 16px;border-radius:99px;font-size:13px;width:max-content;max-width:calc(100% - 32px)}
+.note{font-size:12px;padding:5px 10px}
+#profileDialog{position:fixed;top:58px;right:8px;left:auto;margin:0;z-index:10;width:260px;border:1px solid var(--line);border-radius:6px;box-shadow:0 8px 24px #0003}
+#closeProfile{display:none}
+@media(max-width:520px){
+  body{grid-template:52px auto 1fr/1fr}header{padding:0 10px}.brand{font-size:18px}.brand svg{width:26px;height:26px}
+  nav{padding:0 6px}nav button{padding:8px 10px}
+  main{justify-content:flex-start;padding:12px 10px}
+  .card{padding:10px}h1{font-size:15px}.book{padding:9px 10px;gap:8px}
+  .day b{width:34px;height:34px;font-size:13px}.day span{font-size:12px}
+  .legend{gap:10px}
+}
 </style>
 </head>
-<body>
+<body class="signed-out">
+<div id="splash" aria-hidden="true"><strong>LUNCH BUDDY</strong><span>Powered by Ulkasemi Security &amp; Administration</span></div>
+<div id="login" hidden>
+  <div class="logincard">
+    <div class="logo"><svg viewBox="0 0 32 32" width="64" height="64" aria-hidden="true"><path d="M3 15h26a13 13 0 0 1-26 0Z" fill="currentColor"/><path d="M10 11c-2-3 2-4 0-7M16 11c-2-3 2-4 0-7M22 11c-2-3 2-4 0-7" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg></div>
+    <h1>Lunch Buddy</h1>
+    <p id="loginHint">Log in with your organization's email</p>
+    <button id="signIn" type="button"><svg id="msMark" viewBox="0 0 21 21" width="20" height="20" aria-hidden="true"><path fill="#f25022" d="M0 0h10v10H0z"/><path fill="#7fba00" d="M11 0h10v10H11z"/><path fill="#00a4ef" d="M0 11h10v10H0z"/><path fill="#ffb900" d="M11 11h10v10H11z"/></svg><span id="signInText">Sign in with Microsoft</span></button>
+    <p id="loginMsg" role="alert"></p>
+  </div>
+  <footer>Powered by Ulkasemi Security &amp; Administration</footer>
+</div>
 <header>
   <div class="brand">
     <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><path d="M3 15h26a13 13 0 0 1-26 0Z" fill="#fff"/><path d="M10 11c-2-3 2-4 0-7M16 11c-2-3 2-4 0-7M22 11c-2-3 2-4 0-7" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
     <span>Lunch Buddy</span>
   </div>
-  <div class="who"><span id="userName"></span><button id="signOut" class="link" hidden>Sign out</button></div>
+  <button id="userName" type="button" class="who" aria-label="Profile"></button>
 </header>
 <nav>
   <button data-view="home" class="active">Home</button>
@@ -143,29 +206,26 @@ table.plain tr:first-child th,table.plain tr:first-child th:first-child{position
 <main>
   <p id="demo" class="note" hidden>Demo mode: data is saved only in this browser. Add your Microsoft 365 details in config.js to go live.</p>
   <p id="msg" role="status">Loading…</p>
-  <button id="signIn" class="primary" hidden>Sign in with Microsoft</button>
 
   <section id="home" hidden>
-    <div id="days" class="days"></div>
     <div class="card">
       <div class="book">
         <div>
           <h1 id="title"></h1>
-          <p id="sub" class="muted"></p>
-          <button id="changePlace" class="chip" type="button"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.500a2.5 2.5 0 0 1 0 5Z"/></svg>Change location</button>
+          <p class="muted"><span id="sub"></span> <button id="changePlace" class="textbtn" type="button">Change</button></p>
         </div>
         <button id="toggle" class="switch" role="switch"></button>
       </div>
       <div id="week" class="week"></div>
-      <div class="today"><h2 id="menuTitle"></h2><ul id="dayMenu"></ul></div>
+      <details class="today"><summary id="menuTitle"></summary><ul id="dayMenu"></ul></details>
       <div id="meal" class="meal">
         <h2>Your choice</h2>
         <div id="meals" role="radiogroup" aria-label="Your choice"></div>
         <label><input type="checkbox" id="remember" checked> Remember this for other days</label>
       </div>
       <p class="legend"><span class="yes">Booked</span><span class="no">Not booked</span><span class="off">Weekend / holiday</span></p>
-      <p class="muted small">Select any date to book or cancel in advance.</p>
     </div>
+    <details class="peek"><summary>Today's and tomorrow's menu</summary><div id="days" class="days"></div></details>
   </section>
 
   <section id="menu" hidden>
@@ -234,6 +294,14 @@ table.plain tr:first-child th,table.plain tr:first-child th:first-child{position
     </details>
   </section>
 </main>
+<dialog id="profileDialog">
+  <h2>Profile</h2>
+  <div id="avatar" aria-hidden="true"></div>
+  <p id="pfName"></p>
+  <p id="pfMeta" class="muted"></p>
+  <button id="signOut" type="button">Logout</button>
+  <button id="closeProfile" type="button" class="textbtn">Close</button>
+</dialog>
 <dialog id="placeDialog">
   <h2>Choose your desired location</h2>
   <p class="muted">Select the design center that's flexible for taking your lunch</p>
@@ -426,7 +494,10 @@ table.plain tr:first-child th,table.plain tr:first-child th:first-child{position
     const put = (list, row) => { const i = list.findIndex(x => x.id === row.id); i < 0 ? list.push(row) : list[i] = row; save(); };
     return {
       demo: true,
-      async signedIn() { return me; }, signIn() {}, signOut() {},
+      // Demo only: remembers "signed in" for this tab. No password is involved.
+      async signedIn() { try { return sessionStorage.getItem(KEY) ? me : null; } catch (e) { return null; } },
+      signIn() { try { sessionStorage.setItem(KEY, "1"); } catch (e) {} location.reload(); },
+      signOut() { try { sessionStorage.removeItem(KEY); } catch (e) {} location.reload(); },
       async load(from) { return structuredClone({ config: { ...DEFAULTS, ...db.config }, autos: db.autos.map(a => ({ places: [], meals: { days: {}, usual: [] }, ...a })), bookings: db.bookings.filter(b => b.date >= from) }); },
       async saveBooking(date, booked) { put(db.bookings, { id: date + "|" + me.email, date, email: me.email, name: me.name, booked, modified: new Date().toISOString() }); },
       async saveAuto(record) { put(db.autos, { id: me.email, email: me.email, name: me.name, ...record }); },
@@ -489,8 +560,8 @@ table.plain tr:first-child th,table.plain tr:first-child th:first-child{position
         if (!account) return null;
         const u = new URL(C.siteUrl);
         siteId = (await graph(`/sites/${u.hostname}:${u.pathname.replace(/\/$/, "")}`)).id;
-        const p = await graph("/me?$select=displayName,mail,userPrincipalName");
-        me = { email: (p.mail || p.userPrincipalName).toLowerCase(), name: p.displayName };
+        const p = await graph("/me?$select=displayName,mail,userPrincipalName,jobTitle");
+        me = { email: (p.mail || p.userPrincipalName).toLowerCase(), name: p.displayName, title: p.jobTitle || "" };
         return me;
       },
       signIn: () => app.loginRedirect({ scopes }),
@@ -576,6 +647,9 @@ table.plain tr:first-child th,table.plain tr:first-child th:first-child{position
       return b;
     }));
 
+    const at = Math.round((L.toDate(selected) - L.toDate(start)) / 864e5);
+    document.querySelector(".book").style.setProperty("--notch", `${(at + 0.5) / 7 * 100}%`);
+    $("menuTitle").parentElement.hidden = !!h;
     $("menuTitle").textContent = h ? "" : m.special ? "★ " + m.title : `Menu · ${m.label}`;
     $("dayMenu").replaceChildren(...(h ? [] : dishes(m.items)));
     const options = h ? [] : m.options, meal = L.mealOn(myRecord().meals, selected, options);
@@ -834,19 +908,44 @@ table.plain tr:first-child th,table.plain tr:first-child th:first-child{position
   });
   $("signIn").onclick = () => store.signIn();
   $("signOut").onclick = () => store.signOut();
+  $("userName").onclick = () => {
+    if (!me) return;
+    $("avatar").textContent = me.name.split(/\s+/).filter(w => !/\.$/.test(w)).slice(0, 2).map(w => w[0]).join("").toUpperCase();
+    $("pfName").textContent = me.name;
+    $("pfMeta").textContent = [me.title, empId(me.email) && "ID " + empId(me.email)].filter(Boolean).join(" · ") || me.email;
+    const p = $("profileDialog");
+    p.open ? p.close() : p.show();
+  };
+  // The profile card closes on Escape or a click anywhere else.
+  document.addEventListener("click", e => { if (!e.target.closest("#profileDialog, #userName")) $("profileDialog").close(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") $("profileDialog").close(); });
+  $("closeProfile").onclick = () => $("profileDialog").close();
+  setTimeout(() => $("splash").remove(), 1300);
+
+  function showLogin(error = "") {
+    $("login").hidden = false;
+    $("loginMsg").textContent = error;
+    if (window.store?.demo) {
+      $("loginHint").textContent = "Demo mode: Microsoft sign-in is not connected yet.";
+      $("signInText").textContent = "Continue to demo";
+      $("msMark").setAttribute("hidden", "");
+    }
+  }
 
   (async () => {
     try {
       me = await store.signedIn();
-      if (!me) { $("msg").textContent = ""; $("signIn").hidden = false; return; }
+      if (!me) { showLogin(); return; }
+      document.body.classList.remove("signed-out");
       await reload();
       $("userName").textContent = withId(me.email, me.name);
-      $("signOut").hidden = store.demo; $("demo").hidden = !store.demo;
+      $("demo").hidden = !store.demo;
       $("adminTab").hidden = !isAdmin();
       $("home").hidden = false; $("msg").textContent = "";
       renderHome();
+      await new Promise(r => setTimeout(r, 1300));
       if (!myRecord().places.length) openPlaces();
-    } catch (e) { $("msg").textContent = "Could not load. " + e.message; }
+    } catch (e) { document.body.classList.add("signed-out"); showLogin("Could not load. " + e.message); }
   })();
 })();
 </script>
