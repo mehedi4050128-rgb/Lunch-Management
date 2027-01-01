@@ -200,6 +200,11 @@ header .who i{width:32px;height:32px;flex:none;border-radius:50%;background:radi
 @keyframes rise-steam{to{stroke-dashoffset:-48}}
 #splash svg.live{width:150px;height:150px}
 @media(prefers-reduced-motion:reduce){.live *{animation:none!important}}
+/* menu chart */
+.charthead{text-align:center;border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff}
+.charthead h2{font-size:20px}.charthead h3{margin:2px 0;font-size:16px}.charthead p{color:#666;font-size:13px}
+#menuTable td:nth-child(2),#menuTable td:nth-child(3){background:#c6dfb4}
+#menuTable td.now{background:#fff1c2;box-shadow:inset 0 0 0 2px #c98a00}
 </style>
 </head>
 <body class="signed-out">
@@ -264,6 +269,11 @@ header .who i{width:32px;height:32px;flex:none;border-radius:50%;background:radi
   <section id="menu" hidden>
     <p class="muted" id="menuNow"></p>
     <div id="upcoming" class="days"></div>
+    <div class="charthead">
+      <h2>ULKASEMI Pvt. Limited</h2>
+      <h3>Proposed 4-Week Monthly Lunch Menu</h3>
+      <p>Proposed by Ulkasemi Food Committee</p>
+    </div>
     <div class="scroll"><table id="menuTable"></table></div>
   </section>
 
@@ -717,7 +727,7 @@ header .who i{width:32px;height:32px;flex:none;border-radius:50%;background:radi
       return box;
     }));
     const head = el("tr");
-    head.append(el("th", "Week"), ...DAYS.map(d => el("th", d)));
+    head.append(el("th", "Week"), ...["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "SAT & SUN"].map(d => el("th", d)));
     $("menuTable").replaceChildren(head, ...cfg.menu.map((week, w) => {
       const tr = el("tr");
       tr.append(el("th", `Week-${w + 1}`), ...week.map((items, d) => {
