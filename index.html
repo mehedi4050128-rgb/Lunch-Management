@@ -159,9 +159,9 @@ table.plain tr:first-child th,table.plain tr:first-child th:first-child{position
       <div id="week" class="week"></div>
       <div class="today"><h2 id="menuTitle"></h2><ul id="dayMenu"></ul></div>
       <div id="meal" class="meal">
-        <h2 id="mealTitle">Your choice</h2>
+        <h2>Your choice</h2>
         <div id="meals" role="radiogroup" aria-label="Your choice"></div>
-        <label id="rememberRow"><input type="checkbox" id="remember" checked> Remember this for other days</label>
+        <label><input type="checkbox" id="remember" checked> Remember this for other days</label>
       </div>
       <p class="legend"><span class="yes">Booked</span><span class="no">Not booked</span><span class="off">Weekend / holiday</span></p>
       <p class="muted small">Select any date to book or cancel in advance.</p>
@@ -188,7 +188,7 @@ table.plain tr:first-child th,table.plain tr:first-child th:first-child{position
         <label>Date<input type="date" id="spDate" required></label>
         <label>Title<input id="spTitle" placeholder="New Year Special" required maxlength="60"></label>
         <label>Items (one per line)<textarea id="spItems" rows="4" required></textarea></label>
-        <label>Choices, comma separated (optional)<input id="spChoices" placeholder="Beef, Chicken, Vegetable"></label>
+        <label>Choices, comma separated (empty = no choice)<input id="spChoices" placeholder="Beef, Chicken, Vegetable"></label>
         <button class="primary">Save special menu</button>
       </form>
       <ul id="specialList" class="list"></ul>
@@ -217,6 +217,7 @@ table.plain tr:first-child th,table.plain tr:first-child th:first-child{position
         <label>Week<select id="wmWeek"></select></label>
         <label>Day<select id="wmDay"></select></label>
         <label>Items (one per line)<textarea id="wmItems" rows="6" required></textarea></label>
+        <label>Choices, comma separated (empty = no choice)<input id="wmChoices" placeholder="Beef, Chicken, Egg"></label>
         <button class="primary">Save this day</button>
       </form>
     </details>
@@ -276,12 +277,13 @@ table.plain tr:first-child th,table.plain tr:first-child th:first-child{position
     return hit && lounges.includes(hit.name) ? hit.name : lounges[0];
   };
   const setPlace = (places, name, from) => [...places.filter(p => p.from < from), { from, name }].slice(-20);
-  // Main items exactly as that day's menu lists them. The first one is the default.
-  // Egg is a choice only when it shares a dish with fish ("Fish & Egg"); boiled egg is a side.
+  // Choices only where the menu itself offers alternatives. A single main item means no choice.
+  // Boiled egg served alongside is not an alternative; "Fish & Egg" is.
   function mealOptions(menuText) {
     const dishes = menuText.replace(/\([^)]*persons[^)]*\)/gi, "");
-    return [["Beef", /beef/i], ["Chicken", /chicken|roast/i], ["Mutton", /mutton/i], ["Fish", /fish/i], ["Egg", /fish[^;]*egg/i]]
+    const found = [["Beef", /beef/i], ["Chicken", /chicken|roast/i], ["Mutton", /mutton/i], ["Fish", /fish/i], ["Egg", /fish[^;]*egg/i]]
       .filter(([, pattern]) => pattern.test(dishes)).map(([name]) => name);
+    return found.length > 1 ? found : [];
   }
   // A choice for that date wins, then the usual choice, then the menu default.
   function mealOn(meals, d, options) {
@@ -299,9 +301,11 @@ table.plain tr:first-child th,table.plain tr:first-child th:first-child{position
   // A special menu for a date replaces the regular one.
   function dayMenu(d, cfg) {
     const s = cfg.specials.find(x => x.date === d);
-    if (s) return { special: true, title: s.title, label: "Special menu", items: s.items, options: s.choices.length ? s.choices : mealOptions(s.items) };
+    if (s) return { special: true, title: s.title, label: "Special menu", items: s.items, options: s.choices };
     const slot = menuSlot(d, cfg.menuStart), items = cfg.menu[slot.week][slot.day];
-    return { special: false, title: "", label: "Week-" + (slot.week + 1), items, options: mealOptions(items) };
+    // Choices the admin saved for this day win over the ones read from the menu text.
+    const options = cfg.choices[`${slot.week}-${slot.day}`] || mealOptions(items);
+    return { special: false, title: "", label: "Week-" + (slot.week + 1), items, options };
   }
   function parseHolidays(text) {
     return text.split("\n").map(s => s.trim()).filter(Boolean).map(line => {
@@ -405,7 +409,7 @@ table.plain tr:first-child th,table.plain tr:first-child th:first-child{position
   const C = window.LUNCH_CONFIG || {};
   // Fixed-date holidays only. Verify in the Admin tab and add moon-dependent ones.
   const DEFAULTS = {
-    cutoff: "17:00", lounges: ["Rahman's Regnum Center", "Trade Intercontinental"], admins: [], employees: [], specials: [],
+    cutoff: "17:00", lounges: ["Rahman's Regnum Center", "Trade Intercontinental"], admins: [], employees: [], specials: [], choices: {},
     menu: window.MENU, menuStart: "2027-01-04",
     holidays: [["2027-02-21", "International Mother Language Day"], ["2027-03-26", "Independence Day"],
       ["2027-04-14", "Bengali New Year"], ["2027-05-01", "May Day"], ["2027-12-16", "Victory Day"],
@@ -550,7 +554,8 @@ table.plain tr:first-child th,table.plain tr:first-child th:first-child{position
 
   function renderHome() {
     const now = new Date(), cfg = data.config, t = today();
-    if (!selected) selected = L.nextOpen(cfg, now) || t;
+    // Open on tomorrow (weekends included), or the first later day still open.
+    if (!selected) selected = Array.from({ length: 30 }, (_, i) => L.addDays(t, i + 1)).find(d => L.isOpen(d, cfg, now)) || t;
     const open = L.isOpen(selected, cfg, now), on = booked(selected), h = L.holidayOn(selected, cfg), m = menuOn(selected);
     $("title").textContent = `Book Lunch for ${selected === L.addDays(t, 1) ? `Tomorrow (${fmt(selected)})` : fmt(selected)}`;
     const until = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dhaka", weekday: "short", hour: "2-digit", minute: "2-digit" }).format(L.deadline(selected, cfg));
@@ -574,12 +579,10 @@ table.plain tr:first-child th,table.plain tr:first-child th:first-child{position
     $("menuTitle").textContent = h ? "" : m.special ? "★ " + m.title : `Menu · ${m.label}`;
     $("dayMenu").replaceChildren(...(h ? [] : dishes(m.items)));
     const options = h ? [] : m.options, meal = L.mealOn(myRecord().meals, selected, options);
-    $("meal").hidden = !options.length;
-    $("mealTitle").textContent = options.length > 1 ? "Your choice" : "Main item";
-    $("rememberRow").hidden = options.length < 2;
+    $("meal").hidden = options.length < 2;
     $("meals").replaceChildren(...options.map(name => {
       const b = btn(name, () => chooseMeal(selected, name));
-      b.disabled = !open || busy || options.length < 2;
+      b.disabled = !open || busy;
       b.setAttribute("role", "radio"); b.setAttribute("aria-checked", name === meal);
       return b;
     }));
@@ -696,14 +699,24 @@ table.plain tr:first-child th,table.plain tr:first-child th:first-child{position
     $("cutoff").value = cfg.cutoff; $("menuStart").value = cfg.menuStart;
     loadWeekly();
   }
-  const loadWeekly = () => { $("wmItems").value = lines(data.config.menu[$("wmWeek").value][$("wmDay").value]).join("\n"); };
+  const loadWeekly = () => {
+    const w = $("wmWeek").value, d = $("wmDay").value, items = data.config.menu[w][d];
+    $("wmItems").value = lines(items).join("\n");
+    $("wmChoices").value = (data.config.choices[`${w}-${d}`] || L.mealOptions(items)).join(", ");
+  };
 
   const fail = text => { $("msg").textContent = text; };
   const onSubmit = (id, fn) => { $(id).onsubmit = e => { e.preventDefault(); try { fn(); } catch (err) { fail(err.message); } }; };
 
+  function parseChoices(text) {
+    const choices = [...new Set(text.split(",").map(s => s.trim()).filter(Boolean))];
+    if (choices.length === 1) throw new Error("Enter at least two choices, or leave it empty for no choice.");
+    return choices;
+  }
+
   onSubmit("specialForm", () => {
     const date = $("spDate").value, title = $("spTitle").value.trim(), items = lines($("spItems").value).join("; ");
-    const choices = [...new Set($("spChoices").value.split(",").map(s => s.trim()).filter(Boolean))];
+    const choices = parseChoices($("spChoices").value);
     if (date < today()) throw new Error("Choose today or a future date.");
     if (!title || !items) throw new Error("Enter a title and at least one item.");
     if (L.holidayOn(date, data.config)) throw new Error("That date is a holiday. Delete the holiday first.");
@@ -735,7 +748,11 @@ table.plain tr:first-child th,table.plain tr:first-child th:first-child{position
   onSubmit("weeklyForm", () => {
     const w = Number($("wmWeek").value), d = Number($("wmDay").value), items = lines($("wmItems").value).join("; ");
     if (!items) throw new Error("Enter at least one item.");
-    change(c => { c.menu = c.menu.map(week => [...week]); c.menu[w][d] = items; }, "Weekly menu saved.");
+    const choices = parseChoices($("wmChoices").value);
+    change(c => {
+      c.menu = c.menu.map(week => [...week]); c.menu[w][d] = items;
+      c.choices = { ...c.choices, [`${w}-${d}`]: choices };
+    }, "Weekly menu saved.");
   });
   onSubmit("settings", () => {
     const cutoff = $("cutoff").value, menuStart = $("menuStart").value;
